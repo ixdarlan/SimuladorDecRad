@@ -1,16 +1,16 @@
-name: Gerar EXE (Windows)
+name: Testes e DecRad.exe
 
 on:
   push:
     branches: [main]
-    paths: ["**.py", "requirements.txt", ".github/workflows/build-exe.yml"]
+    paths: ["decrad/**", "tests/**", "main.py", "requirements*.txt", "empacotamento/**", ".github/workflows/**"]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,13 +18,21 @@ jobs:
         with:
           python-version: "3.12"
       - name: Instalar dependências
-        run: |
-          pip install -r requirements.txt pyinstaller pytest
-      - name: Testes
+        run: pip install -r requirements-dev.txt
+      - name: Testes (incluindo a interface)
+        env:
+          DECRAD_TESTE_GUI: "1"
         run: pytest -q tests
       - name: Gerar executável
-        run: pyinstaller --noconfirm --onefile --windowed --name DecRad --collect-data customtkinter main.py
-      - name: Publicar EXE no repositório
+        run: pyinstaller --noconfirm empacotamento/DecRad.spec
+      - name: Abrir o executável por alguns segundos
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\DecRad.exe -PassThru
+          Start-Sleep -Seconds 25
+          if ($p.HasExited) { Write-Error "O DecRad.exe fechou sozinho (código $($p.ExitCode))"; exit 1 }
+          Stop-Process -Id $p.Id -Force
+      - name: Publicar o DecRad.exe no repositório
         shell: bash
         run: |
           cp dist/DecRad.exe DecRad.exe
