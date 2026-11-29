@@ -178,3 +178,7 @@ cython_debug/
 
 # Testes
 .pytest_cache/
+
+# C#
+bin/
+obj/
