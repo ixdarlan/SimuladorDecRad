@@ -8,12 +8,14 @@ Começou como trabalho de faculdade com o título *Aplicação de Programação 
 
 ## Como usar no Windows
 
-1. Clique em **Code → Download ZIP** e extraia a pasta.
+1. Baixe o **`DecRad.exe`** da [versão mais recente](https://github.com/ixdarlan/SimuladorDecRad/releases/latest) (ou clique em **Code → Download ZIP** e extraia a pasta).
 2. Abra o **`DecRad.exe`**.
 
 Funciona no Windows 10 e 11 sem instalar nada (usa o .NET Framework 4.8, que já vem no sistema).
 
-**Se o Windows bloquear o programa.** O executável não tem assinatura digital paga, então o Windows pode desconfiar dele:
+**Assinatura digital.** O executável passa a ser assinado pela SignPath Foundation, como descrito na [Code signing policy](CODE_SIGNING_POLICY.md). Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+**Se o Windows bloquear o programa.** Enquanto um executável não estiver assinado, o Windows pode desconfiar dele:
 
 - Com a tela azul "O Windows protegeu o computador" (SmartScreen), clique em **Mais informações** e depois em **Executar assim mesmo**.
 - Com a mensagem "Uma política de Controle de Aplicativo bloqueou este arquivo", quem bloqueia é o **Controle Inteligente de Aplicativos** (Smart App Control), ligado em algumas instalações novas do Windows 11. Ele consulta a Microsoft a cada executável novo e não oferece a opção de executar assim mesmo. Nesse caso, compile o programa no próprio computador (veja abaixo) ou desligue o recurso em **Segurança do Windows → Controle de aplicativos e navegador → Configurações do Controle Inteligente de Aplicativos**.

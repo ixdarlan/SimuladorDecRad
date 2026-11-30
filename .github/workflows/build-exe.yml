@@ -1,34 +1,74 @@
 name: Testes e DecRad.exe
 
+# A cada alteração no main: compila, testa, abre o programa e publica o DecRad.exe na raiz.
+# A cada tag v*: faz o mesmo e cria a release com o DecRad.exe.
+# Assinatura: quando a variável SIGNPATH_ORGANIZATION_ID e o segredo SIGNPATH_API_TOKEN existirem,
+# o executável é enviado à SignPath Foundation e volta assinado (veja CODE_SIGNING_POLICY.md).
+
 on:
   push:
     branches: [main]
-    paths: ["src/**", "testes/**", "assets/**", "build.ps1", "app.manifest", ".github/workflows/**"]
+    tags: ["v*"]
+    paths: ["src/**", "testes/**", "assets/**", "build.ps1", "app.manifest", ".github/workflows/**", ".signpath/**"]
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Compilar e rodar os testes (compilador C# do próprio Windows)
         shell: pwsh
         run: ./build.ps1 -Testes
+
       - name: Abrir o executável e passar por todas as abas
         shell: pwsh
         run: |
           $p = Start-Process -FilePath .\DecRad.exe -ArgumentList "--capturas", "verificacao" -PassThru -Wait
           Get-Content verificacao\verificacao.txt
           if ($p.ExitCode -ne 0) { Write-Error "A verificação do DecRad.exe falhou (código $($p.ExitCode))"; exit 1 }
+
       - name: Guardar capturas e relatório de exemplo
         uses: actions/upload-artifact@v4
         with:
           name: verificacao
           path: verificacao
+
+      - name: Enviar o executável sem assinatura
+        id: sem-assinatura
+        uses: actions/upload-artifact@v4
+        with:
+          name: DecRad-sem-assinatura
+          path: DecRad.exe
+
+      - name: Assinar na SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'DecRad' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.sem-assinatura.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: assinado
+
+      - name: Usar o executável assinado
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        shell: pwsh
+        run: |
+          Copy-Item assinado\DecRad.exe DecRad.exe -Force
+          $a = Get-AuthenticodeSignature DecRad.exe
+          "Assinatura: $($a.Status) - $($a.SignerCertificate.Subject)"
+          if ($a.Status -ne "Valid") { Write-Error "O executável voltou sem assinatura válida"; exit 1 }
+
       - name: Publicar o DecRad.exe no repositório
+        if: ${{ github.ref == 'refs/heads/main' }}
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
@@ -36,3 +76,13 @@ jobs:
           git add -f DecRad.exe
           git commit -m "Atualiza DecRad.exe [skip ci]" || echo "Sem alterações"
           git push
+
+      - name: Criar a release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          versao="${GITHUB_REF_NAME#v}"
+          notas=$(awk -v v="## $versao" '$0 ~ "^"v {ok=1; next} /^## / {ok=0} ok' CHANGELOG.md)
+          gh release create "$GITHUB_REF_NAME" DecRad.exe --title "DecRad $versao" --notes "$notas"

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Configuração do artefato para a SignPath (copie este conteúdo no projeto DecRad do painel da SignPath).
+  A CI envia um zip com o DecRad.exe na raiz; só ele é assinado, com Authenticode.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="DecRad.exe" product-name="DecRad">
+      <authenticode-sign/>
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
