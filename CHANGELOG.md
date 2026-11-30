@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 3.0.0 (29/11/2026)
+
+- Programa reescrito em C# (.NET Framework 4.8 e Windows Forms), sem bibliotecas externas. O executável caiu de 43 MB para menos de 1 MB e abre na hora.
+- O executável do PyInstaller era bloqueado pelo Controle Inteligente de Aplicativos do Windows 11; o novo usa só o .NET que já vem no sistema.
+- Mesmas seis abas, temas, figuras, CSV e relatório PDF da versão 2. Gráficos, PDF e fórmulas agora são desenhados por código próprio.
+- Compilação com o `csc.exe` do Windows (`build.ps1`), 35 testes automáticos e modo `--capturas`, que a CI usa para abrir todas as abas.
+
 ## 2.0.0 (29/11/2026)
 
 - Seis abas: Simulação, Monte Carlo, Cadeias, Animação, Calculadora e Teoria.

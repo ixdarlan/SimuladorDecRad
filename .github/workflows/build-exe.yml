@@ -3,7 +3,7 @@ name: Testes e DecRad.exe
 on:
   push:
     branches: [main]
-    paths: ["decrad/**", "tests/**", "main.py", "requirements*.txt", "empacotamento/**", ".github/workflows/**"]
+    paths: ["src/**", "testes/**", "assets/**", "build.ps1", "app.manifest", ".github/workflows/**"]
   workflow_dispatch:
 
 permissions:
@@ -14,28 +14,23 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Instalar dependências
-        run: pip install -r requirements-dev.txt
-      - name: Testes (incluindo a interface)
-        env:
-          DECRAD_TESTE_GUI: "1"
-        run: python -m pytest -q
-      - name: Gerar executável
-        run: pyinstaller --noconfirm empacotamento/DecRad.spec
-      - name: Abrir o executável por alguns segundos
+      - name: Compilar e rodar os testes (compilador C# do próprio Windows)
+        shell: pwsh
+        run: ./build.ps1 -Testes
+      - name: Abrir o executável e passar por todas as abas
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath dist\DecRad.exe -PassThru
-          Start-Sleep -Seconds 25
-          if ($p.HasExited) { Write-Error "O DecRad.exe fechou sozinho (código $($p.ExitCode))"; exit 1 }
-          Stop-Process -Id $p.Id -Force
+          $p = Start-Process -FilePath .\DecRad.exe -ArgumentList "--capturas", "verificacao" -PassThru -Wait
+          Get-Content verificacao\verificacao.txt
+          if ($p.ExitCode -ne 0) { Write-Error "A verificação do DecRad.exe falhou (código $($p.ExitCode))"; exit 1 }
+      - name: Guardar capturas e relatório de exemplo
+        uses: actions/upload-artifact@v4
+        with:
+          name: verificacao
+          path: verificacao
       - name: Publicar o DecRad.exe no repositório
         shell: bash
         run: |
-          cp dist/DecRad.exe DecRad.exe
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add -f DecRad.exe

@@ -1,1 +1,0 @@
-"""Abas do aplicativo."""

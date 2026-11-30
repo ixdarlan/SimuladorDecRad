@@ -339,7 +339,6 @@ namespace DecRad.Interface.Abas
             string fonte = FontePadrao(resultado.Semente);
             if (Vista == "Tabela")
             {
-                string[] colunas;
                 Folha.TabelaDeDados(TabelaColunas(), Tabela(null), "Valores calculados em cada passo", fonte);
                 return;
             }

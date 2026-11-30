@@ -253,7 +253,7 @@ namespace DecRad.Interface
             Control pai = Parent;
             while (pai != null && pai.BackColor.A < 255) pai = pai.Parent;
             e.Graphics.Clear(pai != null ? pai.BackColor : Tema.C("bancada"));
-            Suave(e.Graphics);
+            AntiSerrilhado(e.Graphics);
             using (var caminho = Tema.Arredondado(new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), Tema.Px(4)))
             {
                 using (var b = new SolidBrush(Tema.C("papel"))) e.Graphics.FillPath(b, caminho);

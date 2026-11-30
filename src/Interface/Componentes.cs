@@ -46,7 +46,7 @@ namespace DecRad.Interface
 
         public virtual void AplicarTema() { Invalidate(); }
 
-        protected static void Suave(Graphics g)
+        protected static void AntiSerrilhado(Graphics g)
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
@@ -192,7 +192,7 @@ namespace DecRad.Interface
 
     public class Botao : Controle
     {
-        public bool Primario, SemBorda;
+        public bool Primario, SemBorda, TextoEsquerda;
         bool sobre;
 
         public Botao(string texto, Action aoClicar, bool primario = false)
@@ -218,7 +218,7 @@ namespace DecRad.Interface
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            Suave(g);
+            AntiSerrilhado(g);
             var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
             using (var caminho = Tema.Arredondado(r, Tema.Px(6)))
             {
@@ -228,8 +228,9 @@ namespace DecRad.Interface
                 if (!Primario && !SemBorda)
                     using (var p = new Pen(Tema.C("linha"), 1)) g.DrawPath(p, caminho);
             }
-            TextRenderer.DrawText(g, Text, Font, ClientRectangle, Tema.C(Primario ? "acao_texto" : "tinta"),
-                                  TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            var rt = TextoEsquerda ? new Rectangle(Tema.Px(8), 0, Width - Tema.Px(8), Height) : ClientRectangle;
+            TextRenderer.DrawText(g, Text, Font, rt, Tema.C(Primario ? "acao_texto" : "tinta"),
+                                  (TextoEsquerda ? TextFormatFlags.Left : TextFormatFlags.HorizontalCenter) | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
         }
     }
 
@@ -267,6 +268,8 @@ namespace DecRad.Interface
             Width = x;
         }
 
+        public IList<string> Opcoes { get { return opcoes.AsReadOnly(); } }
+
         public void Selecionar(string opcao, bool avisar = false)
         {
             Atual = opcao;
@@ -291,7 +294,7 @@ namespace DecRad.Interface
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            Suave(g);
+            AntiSerrilhado(g);
             for (int i = 0; i < opcoes.Count; i++)
             {
                 var r = caixas[i];
@@ -362,7 +365,7 @@ namespace DecRad.Interface
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            Suave(g);
+            AntiSerrilhado(g);
             using (var caminho = Tema.Arredondado(new RectangleF(0, 0, Width - 1, Height - 1), Tema.Px(6)))
             using (var b = new SolidBrush(Tema.C("controle")))
                 g.FillPath(b, caminho);
@@ -412,7 +415,7 @@ namespace DecRad.Interface
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            Suave(g);
+            AntiSerrilhado(g);
             int lado = Tema.Px(18);
             var r = new RectangleF(1, (Height - lado) / 2f, lado - 1, lado - 1);
             using (var caminho = Tema.Arredondado(r, Tema.Px(4)))
@@ -471,7 +474,7 @@ namespace DecRad.Interface
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            Suave(g);
+            AntiSerrilhado(g);
             float lado = Tema.Px(18);
             var r = new RectangleF(1, (Height - lado) / 2f, lado - 1, lado - 1);
             if (marcada)
@@ -536,7 +539,7 @@ namespace DecRad.Interface
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            Suave(g);
+            AntiSerrilhado(g);
             float x0 = Raio, x1 = Width - Raio, yc = Height / 2f;
             float f = (float)((valor - de) / (ate - de));
             float xv = x0 + f * (x1 - x0);
@@ -639,7 +642,7 @@ namespace DecRad.Interface
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            Suave(g);
+            AntiSerrilhado(g);
             using (var caminho = Tema.Arredondado(new RectangleF(0, 0, Width - 1, Height - 1), Tema.Px(6)))
             using (var b = new SolidBrush(Tema.C(sobre ? "linha" : "controle")))
                 g.FillPath(b, caminho);
@@ -703,6 +706,7 @@ namespace DecRad.Interface
 
         protected override void OnLayout(LayoutEventArgs e)
         {
+            if (Caixa == null) return;
             int m = Tema.Px(10);
             Caixa.SetBounds(m, (Height - Caixa.Height) / 2, Math.Max(10, Width - 2 * m), Caixa.Height);
         }
@@ -717,7 +721,7 @@ namespace DecRad.Interface
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            Suave(g);
+            AntiSerrilhado(g);
             float w = erro ? 2 * Tema.E : 1;
             var r = new RectangleF(w / 2, w / 2, Width - w - 0.5f, Height - w - 0.5f);
             using (var caminho = Tema.Arredondado(r, Tema.Px(6)))
@@ -747,6 +751,7 @@ namespace DecRad.Interface
 
             protected override void OnLayout(LayoutEventArgs e)
             {
+                if (Entrada == null) return;
                 bool comUnidade = Unidade != null && MostrarUnidade;
                 int wu = comUnidade ? Tema.Px(104) : 0, gap = comUnidade ? Tema.Px(6) : 0;
                 Entrada.SetBounds(0, 0, Width - wu - gap, Height);
@@ -964,7 +969,7 @@ namespace DecRad.Interface
         {
             var p = Polegar();
             if (p.IsEmpty) return;
-            Suave(e.Graphics);
+            AntiSerrilhado(e.Graphics);
             using (var caminho = Tema.Arredondado(p, Tema.Px(3)))
             using (var b = new SolidBrush(Tema.C(sobreBarra || arrastando ? "tinta2" : "linha")))
                 e.Graphics.FillPath(b, caminho);
@@ -1045,9 +1050,12 @@ namespace DecRad.Interface
 
             protected override void OnLayout(LayoutEventArgs e)
             {
+                if (Celula == null || Texto == null) return;
                 Celula.Location = new Point(0, 0);
                 int x = Celula.Width + Tema.Px(12);
                 Texto.SetBounds(x, 0, Width - x, Texto.AlturaConteudo(Width - x));
+                // o texto mudou de tamanho: a pilha de fora precisa recalcular a altura desta linha
+                if (Width > 0 && Height != AlturaPara(Width) && Parent != null) Parent.PerformLayout();
             }
         }
 
@@ -1126,7 +1134,7 @@ namespace DecRad.Interface
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            Suave(g);
+            AntiSerrilhado(g);
             int lado = Tema.Px(64);
             float[] xs = { 0, (Width - lado) / 2f, Width - lado - 1 };
             int y0 = Tema.Px(24);

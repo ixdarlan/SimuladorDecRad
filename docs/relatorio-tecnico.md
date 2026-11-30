@@ -4,9 +4,9 @@ Relatório técnico do DecRad, versão 2.0. Autor: Darlan Alencar.
 
 ## Resumo
 
-O DecRad é um aplicativo de desktop, escrito em Python, que simula o decaimento radioativo de um nuclídeo e de cadeias de dois decaimentos. A simulação estocástica sorteia o número de sobreviventes em cada passo a partir de uma distribuição binomial (multinomial, no caso das cadeias), o que a torna exata nos instantes amostrados. Os resultados são comparados com as soluções analíticas e com os métodos de Euler explícito e Runge–Kutta de 4ª ordem. Os testes confirmaram as ordens de convergência esperadas (1 e 4), a lei de queda do desvio relativo com a raiz do número inicial de núcleos (inclinação medida de −0,498 contra −0,5 teórico) e a classificação dos três tipos de equilíbrio radioativo. A análise de Monte Carlo revelou que a incerteza informada pelo ajuste de uma única curva subestima em cerca de dez vezes a dispersão real, e que o estimador ponderado tem um viés positivo da ordem de 0,3 %.
+O DecRad é um aplicativo de desktop, escrito em C# (a versão 2 era em Python), que simula o decaimento radioativo de um nuclídeo e de cadeias de dois decaimentos. A simulação estocástica sorteia o número de sobreviventes em cada passo a partir de uma distribuição binomial (multinomial, no caso das cadeias), o que a torna exata nos instantes amostrados. Os resultados são comparados com as soluções analíticas e com os métodos de Euler explícito e Runge–Kutta de 4ª ordem. Os testes confirmaram as ordens de convergência esperadas (1 e 4), a lei de queda do desvio relativo com a raiz do número inicial de núcleos (inclinação medida de −0,498 contra −0,5 teórico) e a classificação dos três tipos de equilíbrio radioativo. A análise de Monte Carlo revelou que a incerteza informada pelo ajuste de uma única curva subestima em cerca de dez vezes a dispersão real, e que o estimador ponderado tem um viés positivo da ordem de 0,3 %.
 
-**Palavras-chave:** decaimento radioativo; método de Monte Carlo; métodos numéricos; equações de Bateman; Python.
+**Palavras-chave:** decaimento radioativo; método de Monte Carlo; métodos numéricos; equações de Bateman; C#.
 
 ## 1 Introdução
 
@@ -56,25 +56,25 @@ $$N_B(t) = \frac{b\,\lambda_A N_{A,0}}{\lambda_B-\lambda_A}\left(e^{-\lambda_A t
 
 ### 3.1 Arquitetura
 
-O código foi separado em quatro pacotes independentes, para que a física possa ser testada sem a interface:
+O código foi separado em quatro partes independentes, para que a física possa ser testada sem a interface:
 
 | Pacote | Responsabilidade |
 |---|---|
-| `decrad.fisica` | modelos, ajuste, Monte Carlo, cadeias, calculadora e catálogo de isótopos |
-| `decrad.graficos` | estilo visual e funções que desenham cada figura |
-| `decrad.exportacao` | CSV e relatório PDF |
-| `decrad.interface` | janela em CustomTkinter, componentes e uma classe por aba |
+| `DecRad.Fisica` | modelos, ajuste, Monte Carlo, cadeias, calculadora e catálogo de isótopos |
+| `DecRad.Graficos` | paletas, motor de gráficos e funções que montam cada figura |
+| `DecRad.Exportacao` | CSV, figuras e relatório PDF |
+| `DecRad.Interface` | janela em Windows Forms, componentes e uma classe por aba |
 
 ### 3.2 Algoritmos
 
-- **Sorteio de um nuclídeo:** `numpy.random.Generator.binomial` com gerador PCG64 e semente registrada em cada figura, para que qualquer resultado possa ser reproduzido.
+- **Sorteio de um nuclídeo:** sorteio binomial exato (inversão para n·p pequeno e algoritmo BTPE para n·p grande, como no NumPy) sobre o gerador xoshiro256**, com semente registrada em cada figura, para que qualquer resultado possa ser reproduzido.
 - **Sorteio de uma cadeia:** para cada núcleo do pai, as probabilidades de terminar o passo como pai, filho ou produto final são calculadas a partir das próprias equações de Bateman e sorteadas por uma multinomial; o filho usa uma binomial. Assim a cadeia também é exata para qualquer Δt.
 - **Ajuste da meia-vida:** mínimos quadrados em ln N com peso N (a variância de ln N cai como 1/N), descartando pontos com N = 0; a incerteza vem dos resíduos.
-- **Monte Carlo:** as R trajetórias são avançadas juntas, num único vetor, e os R ajustes são feitos de forma vetorizada.
+- **Monte Carlo:** cada uma das R trajetórias é sorteada e ajustada separadamente; com até 2 milhões de pontos, a análise leva poucos milissegundos.
 
 ### 3.3 Testes
 
-São 45 testes automáticos com pytest. Eles verificam conservação de núcleos, reprodutibilidade pela semente, média e variância binomiais, ordens de convergência, instabilidade do Euler, recuperação de λ em dados exatos, cobertura do intervalo de confiança, lei da raiz de N₀, acordo entre Bateman, RK4 e sorteio, classificação dos equilíbrios, calculadora, leitura de números em formato brasileiro, geração de CSV e PDF e, por fim, a interface inteira (todas as abas, todas as vistas e troca de tema). Os testes rodam no Windows a cada alteração, pelo GitHub Actions, antes de o executável ser gerado.
+São 35 testes automáticos, mais um modo de verificação (`--capturas`) que abre o executável e passa por todas as abas. Eles verificam conservação de núcleos, reprodutibilidade pela semente, média e variância binomiais, ordens de convergência, instabilidade do Euler, recuperação de λ em dados exatos, cobertura do intervalo de confiança, lei da raiz de N₀, acordo entre Bateman, RK4 e sorteio, classificação dos equilíbrios, calculadora, leitura de números em formato brasileiro, geração de CSV e PDF; o modo de verificação cobre a interface inteira (todas as abas, todas as vistas, troca de tema e relatório). Os testes rodam no Windows a cada alteração, pelo GitHub Actions, antes de o executável ser gerado.
 
 ## 4 Resultados
 

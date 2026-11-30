@@ -2,7 +2,7 @@
 
 Simulador de decaimento radioativo para desktop. Mostra o sorteio aleatório de cada núcleo lado a lado com a lei exponencial, mede o erro de métodos numéricos, analisa as flutuações estatísticas e simula cadeias como a do gerador de molibdênio-99 dos hospitais.
 
-Começou como trabalho de faculdade com o título *Aplicação de Programação no Estudo do Decaimento Radioativo: uma abordagem visual*. Esta é a versão 2, reescrita do zero.
+Começou como trabalho de faculdade com o título *Aplicação de Programação no Estudo do Decaimento Radioativo: uma abordagem visual*. A versão 3 é a mesma do 2.0, reescrita em C#: o executável tem menos de 1 MB, abre na hora e não depende de nada além do Windows.
 
 ![Aba Simulação no tema Papel](docs/img/simulacao-papel.png)
 
@@ -11,7 +11,12 @@ Começou como trabalho de faculdade com o título *Aplicação de Programação 
 1. Clique em **Code → Download ZIP** e extraia a pasta.
 2. Abra o **`DecRad.exe`**.
 
-Não precisa instalar Python nem nenhuma outra coisa. Na primeira vez, o Windows pode mostrar "O Windows protegeu o computador". Isso acontece com qualquer programa sem assinatura digital paga; clique em **Mais informações** e depois em **Executar assim mesmo**.
+Funciona no Windows 10 e 11 sem instalar nada (usa o .NET Framework 4.8, que já vem no sistema).
+
+**Se o Windows bloquear o programa.** O executável não tem assinatura digital paga, então o Windows pode desconfiar dele:
+
+- Com a tela azul "O Windows protegeu o computador" (SmartScreen), clique em **Mais informações** e depois em **Executar assim mesmo**.
+- Com a mensagem "Uma política de Controle de Aplicativo bloqueou este arquivo", quem bloqueia é o **Controle Inteligente de Aplicativos** (Smart App Control), ligado em algumas instalações novas do Windows 11. Ele consulta a Microsoft a cada executável novo e não oferece a opção de executar assim mesmo. Nesse caso, compile o programa no próprio computador (veja abaixo) ou desligue o recurso em **Segurança do Windows → Controle de aplicativos e navegador → Configurações do Controle Inteligente de Aplicativos**.
 
 ## O que dá para fazer
 
@@ -37,43 +42,38 @@ Todas as figuras podem ser salvas em PNG, SVG ou PDF, os dados vão para CSV (ab
 
 ## Como funciona
 
-Cada núcleo sobrevive a um intervalo Δt com probabilidade e^(−λΔt), sem depender dos outros nem do passado. Por isso o número de sobreviventes em cada passo é sorteado de uma distribuição binomial, o que torna a simulação exata nos instantes amostrados, qualquer que seja o tamanho do passo. Nas cadeias, o mesmo raciocínio vira um sorteio multinomial. A explicação completa, com os resultados obtidos, está no [relatório técnico](docs/relatorio-tecnico.md).
+Cada núcleo sobrevive a um intervalo Δt com probabilidade e^(−λΔt), sem depender dos outros nem do passado. Por isso o número de sobreviventes em cada passo é sorteado de uma distribuição binomial (algoritmo BTPE, o mesmo do NumPy), o que torna a simulação exata nos instantes amostrados, qualquer que seja o tamanho do passo. Nas cadeias, o mesmo raciocínio vira um sorteio multinomial. A explicação completa, com os resultados obtidos, está no [relatório técnico](docs/relatorio-tecnico.md).
 
 O visual também tem justificativa: a área dos gráficos imita o papel milimetrado e o monolog usados nas aulas de Física Experimental, e as células dos isótopos usam as cores da Carta de Nuclídeos de Karlsruhe. As decisões estão registradas em [identidade visual](docs/identidade-visual.md).
 
-## Rodar a partir do código
+## Compilar a partir do código
 
-Requer Python 3.10 ou mais novo.
+Não precisa de Visual Studio: o script usa o compilador C# que já vem no Windows.
 
-```bash
-pip install -r requirements.txt
-python main.py
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1           # gera DecRad.exe
+powershell -ExecutionPolicy Bypass -File build.ps1 -Testes   # também roda os 35 testes
+.\DecRad.exe --capturas verificacao                          # abre cada aba e salva capturas, relatório e CSV
 ```
 
-Para os testes e para gerar o executável:
+A cada alteração no código, o GitHub Actions compila, roda os testes, abre o executável passando por todas as abas e publica o `DecRad.exe` na raiz do repositório.
 
-```bash
-pip install -r requirements-dev.txt
-pytest -q tests                              # 45 testes; o da interface só roda com DECRAD_TESTE_GUI=1
-pyinstaller empacotamento/DecRad.spec        # gera dist/DecRad.exe
-```
-
-A cada alteração no código, o GitHub Actions roda os testes no Windows, gera o `DecRad.exe`, abre o executável para conferir que ele inicia e o publica na raiz do repositório.
+A versão anterior, em Python (Matplotlib e CustomTkinter), continua disponível na tag [`v2.0.0-python`](https://github.com/ixdarlan/SimuladorDecRad/tree/v2.0.0-python).
 
 ## Estrutura
 
 ```
-decrad/
-  fisica/        modelos (sem interface): decaimento, cadeias, Monte Carlo, ajuste, calculadora, isótopos
-  graficos/      estilo papel milimetrado/lousa e as funções que desenham cada figura
-  exportacao/    CSV e relatório PDF
-  interface/     janela, componentes e uma classe por aba
-  assets/        fontes, ícone e tela de abertura
-tests/           testes automáticos
+src/
+  Fisica/        modelos (sem interface): decaimento, cadeias, Monte Carlo, ajuste, calculadora, isótopos, sorteio binomial
+  Graficos/      paletas Papel e Lousa, motor de gráficos (papel milimetrado, escala log, legendas) e cada figura
+  Exportacao/    CSV, figuras em PNG/SVG/PDF e relatório PDF (gerador próprio, com a fonte embutida)
+  Interface/     janela, componentes, fórmulas da Teoria e uma classe por aba
+assets/          fontes B612 e ícone (embutidos no executável)
+testes/          testes automáticos
 docs/            relatório técnico, identidade visual e capturas de tela
-empacotamento/   receita do PyInstaller
+build.ps1        compilação
 ```
 
 ## Créditos
 
-Feito por Darlan Alencar. Código sob a licença MIT. A fonte B612 (Airbus, Intactile e ENAC) é distribuída sob a SIL Open Font License; a STIX vem com o Matplotlib. As meias-vidas são valores arredondados das avaliações do ENSDF, disponíveis no NuDat do National Nuclear Data Center.
+Feito por Darlan Alencar. Código sob a licença MIT. A fonte B612 (Airbus, Intactile e ENAC) é distribuída sob a SIL Open Font License; as fórmulas usam a Cambria, que vem com o Windows. As meias-vidas são valores arredondados das avaliações do ENSDF, disponíveis no NuDat do National Nuclear Data Center.
